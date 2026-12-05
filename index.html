@@ -1,308 +1,416 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NFC Reader</title>
-<style>
-    :root {
-        --bg: #F4F6FB;
-        --card: #FFFFFF;
-        --border: #E3E8F4;
-        --text: #121A33;
-        --sub: #6B7692;
-        --idle: #3B6CF5;
-        --success: #17B26A;
-        --error: #E5484D;
-        --accent: var(--idle); /* สีหลัก เปลี่ยนตามสถานะ */
-    }
-    * { box-sizing: border-box; }
-    body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
-    }
-    .app {
-        max-width: 480px;
-        margin: 0 auto;
-        min-height: 100vh;
-        padding: 24px 20px;
-    }
-    h1 { margin: 0; font-size: 24px; font-weight: 700; }
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>NFC Reader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap"
+        rel="stylesheet">
 
-    /* พื้นที่ปุ่มสแกนและวงแหวน */
-    .scan-area {
-        height: 260px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: relative;
-    }
-    .ring {
-        position: absolute;
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        border: 2px solid var(--accent);
-        opacity: 0;
-        pointer-events: none;
-    }
-    /* วงแหวนขยายและจางหาย แสดงเฉพาะตอนสแกน */
-    .scanning .ring.r1 { animation: pulse1 1.6s ease-out infinite; }
-    .scanning .ring.r2 { animation: pulse2 1.6s ease-out infinite; }
-    @keyframes pulse1 {
-        from { transform: scale(1); opacity: .45; }
-        to   { transform: scale(2.1); opacity: 0; }
-    }
-    @keyframes pulse2 {
-        from { transform: scale(1); opacity: .25; }
-        to   { transform: scale(1.6); opacity: 0; }
-    }
-    .scan-btn {
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        border: 0;
-        background: var(--accent);
-        color: #fff;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        box-shadow: 0 10px 24px rgba(27, 43, 102, .25);
-        transition: transform .15s, opacity .15s, background .2s;
-        font-family: inherit;
-    }
-    .scan-btn:active { transform: scale(.95); opacity: .85; }
-    .scan-btn:disabled { opacity: .4; cursor: not-allowed; }
-    .scan-btn.pop { animation: pop .35s ease-out; }
-    @keyframes pop {
-        0% { transform: scale(.9); }
-        60% { transform: scale(1.05); }
-        100% { transform: scale(1); }
-    }
-    .icon { font-size: 40px; font-weight: 700; line-height: 1; }
-    .label { font-size: 14px; font-weight: 600; margin-top: 2px; }
-
-    .message {
-        text-align: center;
-        color: var(--sub);
-        font-size: 14px;
-        margin: 0 0 16px;
-        min-height: 20px;
-    }
-
-    .card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 20px;
-        text-align: center;
-        box-shadow: 0 4px 12px rgba(27, 43, 102, .08);
-    }
-    .card-label { color: var(--sub); font-size: 13px; margin-bottom: 6px; }
-    .uid {
-        font-size: 32px;
-        font-weight: 800;
-        letter-spacing: 2px;
-        word-break: break-all;
-        user-select: all;
-    }
-    .uid.empty { color: var(--sub); }
-
-    .history-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin: 24px 0 8px;
-    }
-    .history-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
-    .clear {
-        background: none;
-        border: 0;
-        color: var(--idle);
-        font-size: 14px;
-        cursor: pointer;
-        font-family: inherit;
-    }
-    .row {
-        display: flex;
-        justify-content: space-between;
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        padding: 14px;
-        margin-bottom: 8px;
-    }
-    .row .r-uid { font-size: 16px; font-weight: 600; letter-spacing: 1px; }
-    .row .r-time { font-size: 14px; color: var(--sub); }
-    .empty-text { text-align: center; color: var(--sub); margin-top: 16px; }
-    [hidden] { display: none !important; }
-</style>
-</head>
-<body>
-<div class="app" id="app">
-    <h1>NFC Reader</h1>
-
-    <div class="scan-area">
-        <div class="ring r1"></div>
-        <div class="ring r2"></div>
-        <button class="scan-btn" id="scanBtn" type="button">
-            <span class="icon" id="icon">◉</span>
-            <span class="label" id="label">สแกน</span>
-        </button>
-    </div>
-
-    <p class="message" id="message">แตะปุ่มเพื่อเริ่มสแกนบัตร</p>
-
-    <div class="card">
-        <div class="card-label">UID ล่าสุด</div>
-        <div class="uid empty" id="uid">— — — —</div>
-    </div>
-
-    <div class="history-head">
-        <h2>ประวัติการสแกน</h2>
-        <button class="clear" id="clearBtn" type="button" hidden>ล้าง</button>
-    </div>
-    <div id="history"></div>
-    <div class="empty-text" id="historyEmpty">ยังไม่มีข้อมูล</div>
-</div>
-
-<script>
-    // ถ้าค่าที่ได้เป็นลำดับกลับกับเครื่อง SL500L ให้เปลี่ยนเป็น true
-    const REVERSE_BYTES = false;
-    // จำนวนรายการสูงสุดที่เก็บในประวัติ
-    const MAX_HISTORY = 20;
-
-    const $ = (id) => document.getElementById(id);
-    const app = $("app");
-    const scanBtn = $("scanBtn");
-
-    let state = "idle";   // idle | scanning | success | error
-    let history = [];     // [{ uid, time }]
-    let controller = null; // AbortController ของการสแกนที่กำลังทำงาน
-
-    // แปลง serialNumber ("fe:14:7b:24") เป็นรูปแบบเดียวกับเครื่องอ่านเดิม ("FE147B24")
-    function formatUid(serial) {
-        let hex = serial.replace(/:/g, "").toUpperCase();
-        // กลับลำดับไบต์ทีละ 2 ตัวอักษร เช่น "FE147B24" -> "247B14FE"
-        if (REVERSE_BYTES) hex = hex.match(/../g).reverse().join("");
-        return hex;
-    }
-
-    function timeNow() {
-        const d = new Date();
-        const p = (n) => String(n).padStart(2, "0");
-        return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-    }
-
-    // อัปเดตหน้าจอตามสถานะ: สีหลัก ไอคอน ข้อความบนปุ่ม และวงแหวน
-    function setState(next, message) {
-        state = next;
-        const colors = { idle: "--idle", scanning: "--idle", success: "--success", error: "--error" };
-        app.style.setProperty("--accent", `var(${colors[next]})`);
-        app.classList.toggle("scanning", next === "scanning");
-        $("icon").textContent = next === "success" ? "✓" : next === "error" ? "!" : "◉";
-        $("label").textContent = next === "scanning" ? "แตะเพื่อยกเลิก" : "สแกน";
-        if (message) $("message").textContent = message;
-    }
-
-    function renderHistory() {
-        const box = $("history");
-        box.replaceChildren(
-            ...history.map((h) => {
-                const row = document.createElement("div");
-                row.className = "row";
-                const u = document.createElement("span");
-                u.className = "r-uid";
-                u.textContent = h.uid;
-                const t = document.createElement("span");
-                t.className = "r-time";
-                t.textContent = h.time;
-                row.append(u, t);
-                return row;
-            })
-        );
-        $("historyEmpty").hidden = history.length > 0;
-        $("clearBtn").hidden = history.length === 0;
-    }
-
-    function onSuccess(serial) {
-        const value = formatUid(serial);
-        const uidEl = $("uid");
-        uidEl.textContent = value;
-        uidEl.classList.remove("empty");
-
-        // เพิ่มรายการใหม่ไว้บนสุด และเก็บแค่ MAX_HISTORY รายการล่าสุด
-        history = [{ uid: value, time: timeNow() }, ...history].slice(0, MAX_HISTORY);
-        renderHistory();
-
-        setState("success", "อ่านบัตรสำเร็จ");
-        if (navigator.vibrate) navigator.vibrate(80);
-        // เล่นแอนิเมชันปุ่มเด้ง
-        scanBtn.classList.remove("pop");
-        void scanBtn.offsetWidth; // บังคับ reflow เพื่อให้แอนิเมชันเริ่มใหม่ได้
-        scanBtn.classList.add("pop");
-    }
-
-    // อ่านบัตร 1 ครั้ง: เริ่มฟังบัตร -> เจอบัตร -> หยุดฟัง
-    async function scan() {
-        // ถ้ากำลังสแกนอยู่ ให้กดซ้ำเพื่อยกเลิก
-        if (state === "scanning") {
-            controller?.abort();
-            return;
+    <style>
+        :root {
+            --bg: #F4F6FB;
+            --card: #FFFFFF;
+            --border: #E3E8F4;
+            --text: #121A33;
+            --sub: #6B7692;
+            --idle: #3B6CF5;
+            --success: #17B26A;
+            --error: #E5484D;
+            --accent: var(--idle);
+            /* สีหลัก เปลี่ยนตามสถานะ */
         }
 
-        controller = new AbortController();
-        const signal = controller.signal;
-        setState("scanning", "แตะบัตรที่หลังโทรศัพท์...");
+        * {
+            box-sizing: border-box;
+            font-family: "Kanit", sans-serif;
+        }
 
-        try {
-            const reader = new NDEFReader();
-            // ต้องเรียกจากการกดปุ่มของผู้ใช้ และ Chrome จะถามขอสิทธิ์ NFC ในครั้งแรก
-            await reader.scan({ signal });
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+        }
 
-            reader.onreading = (event) => {
-                // serialNumber คือ UID ของบัตร แม้บัตรไม่มีข้อมูล NDEF ก็ยังได้ค่านี้
-                if (event.serialNumber) {
-                    onSuccess(event.serialNumber);
-                } else {
-                    setState("error", "ไม่พบ UID ในบัตร");
-                }
-                controller.abort(); // อ่านครั้งเดียวแล้วหยุดฟัง
-            };
-            reader.onreadingerror = () => {
-                setState("error", "อ่านบัตรไม่สำเร็จ ลองแตะใหม่อีกครั้ง");
-                controller.abort();
-            };
-            // ถูก abort (ยกเลิก หรืออ่านเสร็จแล้ว) ถ้ายังเป็น scanning แปลว่าผู้ใช้ยกเลิก
-            signal.addEventListener("abort", () => {
-                if (state === "scanning") setState("idle", "ยกเลิกการสแกนแล้ว");
-            });
-        } catch (err) {
-            if (err.name === "NotAllowedError") {
-                setState("error", "ไม่ได้รับอนุญาตให้ใช้ NFC หรือ NFC ปิดอยู่");
-            } else if (err.name === "NotSupportedError") {
-                setState("error", "เครื่องนี้ไม่รองรับ NFC");
-            } else if (err.name !== "AbortError") {
-                setState("error", "เริ่มสแกนไม่สำเร็จ: " + err.message);
+        .app {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* พื้นที่ปุ่มสแกนและวงแหวน */
+        .scan-area {
+            height: 260px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .ring {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        /* วงแหวนขยายและจางหาย แสดงเฉพาะตอนสแกน */
+        .scanning .ring.r1 {
+            animation: pulse1 1.6s ease-out infinite;
+        }
+
+        .scanning .ring.r2 {
+            animation: pulse2 1.6s ease-out infinite;
+        }
+
+        @keyframes pulse1 {
+            from {
+                transform: scale(1);
+                opacity: .45;
+            }
+
+            to {
+                transform: scale(2.1);
+                opacity: 0;
             }
         }
-    }
 
-    scanBtn.addEventListener("click", scan);
-    $("clearBtn").addEventListener("click", () => { history = []; renderHistory(); });
+        @keyframes pulse2 {
+            from {
+                transform: scale(1);
+                opacity: .25;
+            }
 
-    // เช็คว่าเบราว์เซอร์รองรับ Web NFC หรือไม่ (Chrome บน Android + HTTPS เท่านั้น)
-    if (!("NDEFReader" in window)) {
-        scanBtn.disabled = true;
-        $("message").textContent = location.protocol === "https:" || location.hostname === "localhost"
-            ? "เบราว์เซอร์นี้ไม่รองรับ Web NFC ให้เปิดด้วย Chrome บน Android"
-            : "ต้องเปิดผ่าน HTTPS เท่านั้น";
-    }
-    renderHistory();
-</script>
+            to {
+                transform: scale(1.6);
+                opacity: 0;
+            }
+        }
+
+        .scan-btn {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 0;
+            background: var(--accent);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(27, 43, 102, .25);
+            transition: transform .15s, opacity .15s, background .2s;
+            font-family: inherit;
+        }
+
+        .scan-btn:active {
+            transform: scale(.95);
+            opacity: .85;
+        }
+
+        .scan-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        .scan-btn.pop {
+            animation: pop .35s ease-out;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(.9);
+            }
+
+            60% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .icon {
+            font-size: 40px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .label {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .message {
+            text-align: center;
+            color: var(--sub);
+            font-size: 14px;
+            margin: 0 0 16px;
+            min-height: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(27, 43, 102, .08);
+        }
+
+        .card-label {
+            color: var(--sub);
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .uid {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            word-break: break-all;
+            user-select: all;
+        }
+
+        .uid.empty {
+            color: var(--sub);
+        }
+
+        .history-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 24px 0 8px;
+        }
+
+        .history-head h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .clear {
+            background: none;
+            border: 0;
+            color: var(--idle);
+            font-size: 14px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 8px;
+        }
+
+        .row .r-uid {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .row .r-time {
+            font-size: 14px;
+            color: var(--sub);
+        }
+
+        .empty-text {
+            text-align: center;
+            color: var(--sub);
+            margin-top: 16px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app" id="app">
+        <h1>NFC Reader</h1>
+
+        <div class="scan-area">
+            <div class="ring r1"></div>
+            <div class="ring r2"></div>
+            <button class="scan-btn" id="scanBtn" type="button">
+                <span class="icon" id="icon">◉</span>
+                <span class="label" id="label">สแกน</span>
+            </button>
+        </div>
+
+        <p class="message" id="message">แตะปุ่มเพื่อเริ่มสแกนบัตร</p>
+
+        <div class="card">
+            <div class="card-label">UID ล่าสุด</div>
+            <div class="uid empty" id="uid">— — — —</div>
+        </div>
+
+        <div class="history-head">
+            <h2>ประวัติการสแกน</h2>
+            <button class="clear" id="clearBtn" type="button" hidden>ล้าง</button>
+        </div>
+        <div id="history"></div>
+        <div class="empty-text" id="historyEmpty">ยังไม่มีข้อมูล</div>
+    </div>
+
+    <script>
+        // ถ้าค่าที่ได้เป็นลำดับกลับกับเครื่อง SL500L ให้เปลี่ยนเป็น true
+        const REVERSE_BYTES = false;
+        // จำนวนรายการสูงสุดที่เก็บในประวัติ
+        const MAX_HISTORY = 20;
+
+        const $ = (id) => document.getElementById(id);
+        const app = $("app");
+        const scanBtn = $("scanBtn");
+
+        let state = "idle";   // idle | scanning | success | error
+        let history = [];     // [{ uid, time }]
+        let controller = null; // AbortController ของการสแกนที่กำลังทำงาน
+
+        // แปลง serialNumber ("fe:14:7b:24") เป็นรูปแบบเดียวกับเครื่องอ่านเดิม ("FE147B24")
+        function formatUid(serial) {
+            let hex = serial.replace(/:/g, "").toUpperCase();
+            // กลับลำดับไบต์ทีละ 2 ตัวอักษร เช่น "FE147B24" -> "247B14FE"
+            if (REVERSE_BYTES) hex = hex.match(/../g).reverse().join("");
+            return hex;
+        }
+
+        function timeNow() {
+            const d = new Date();
+            const p = (n) => String(n).padStart(2, "0");
+            return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+        }
+
+        // อัปเดตหน้าจอตามสถานะ: สีหลัก ไอคอน ข้อความบนปุ่ม และวงแหวน
+        function setState(next, message) {
+            state = next;
+            const colors = { idle: "--idle", scanning: "--idle", success: "--success", error: "--error" };
+            app.style.setProperty("--accent", `var(${colors[next]})`);
+            app.classList.toggle("scanning", next === "scanning");
+            $("icon").textContent = next === "success" ? "✓" : next === "error" ? "!" : "◉";
+            $("label").textContent = next === "scanning" ? "แตะเพื่อยกเลิก" : "สแกน";
+            if (message) $("message").textContent = message;
+        }
+
+        function renderHistory() {
+            const box = $("history");
+            box.replaceChildren(
+                ...history.map((h) => {
+                    const row = document.createElement("div");
+                    row.className = "row";
+                    const u = document.createElement("span");
+                    u.className = "r-uid";
+                    u.textContent = h.uid;
+                    const t = document.createElement("span");
+                    t.className = "r-time";
+                    t.textContent = h.time;
+                    row.append(u, t);
+                    return row;
+                })
+            );
+            $("historyEmpty").hidden = history.length > 0;
+            $("clearBtn").hidden = history.length === 0;
+        }
+
+        function onSuccess(serial) {
+            const value = formatUid(serial);
+            const uidEl = $("uid");
+            uidEl.textContent = value;
+            uidEl.classList.remove("empty");
+
+            // เพิ่มรายการใหม่ไว้บนสุด และเก็บแค่ MAX_HISTORY รายการล่าสุด
+            history = [{ uid: value, time: timeNow() }, ...history].slice(0, MAX_HISTORY);
+            renderHistory();
+
+            setState("success", "อ่านบัตรสำเร็จ");
+            if (navigator.vibrate) navigator.vibrate(80);
+            // เล่นแอนิเมชันปุ่มเด้ง
+            scanBtn.classList.remove("pop");
+            void scanBtn.offsetWidth; // บังคับ reflow เพื่อให้แอนิเมชันเริ่มใหม่ได้
+            scanBtn.classList.add("pop");
+        }
+
+        // อ่านบัตร 1 ครั้ง: เริ่มฟังบัตร -> เจอบัตร -> หยุดฟัง
+        async function scan() {
+            // ถ้ากำลังสแกนอยู่ ให้กดซ้ำเพื่อยกเลิก
+            if (state === "scanning") {
+                controller?.abort();
+                return;
+            }
+
+            controller = new AbortController();
+            const signal = controller.signal;
+            setState("scanning", "แตะบัตรที่หลังโทรศัพท์...");
+
+            try {
+                const reader = new NDEFReader();
+                // ต้องเรียกจากการกดปุ่มของผู้ใช้ และ Chrome จะถามขอสิทธิ์ NFC ในครั้งแรก
+                await reader.scan({ signal });
+
+                reader.onreading = (event) => {
+                    // serialNumber คือ UID ของบัตร แม้บัตรไม่มีข้อมูล NDEF ก็ยังได้ค่านี้
+                    if (event.serialNumber) {
+                        onSuccess(event.serialNumber);
+                    } else {
+                        setState("error", "ไม่พบ UID ในบัตร");
+                    }
+                    controller.abort(); // อ่านครั้งเดียวแล้วหยุดฟัง
+                };
+                reader.onreadingerror = () => {
+                    setState("error", "อ่านบัตรไม่สำเร็จ ลองแตะใหม่อีกครั้ง");
+                    controller.abort();
+                };
+                // ถูก abort (ยกเลิก หรืออ่านเสร็จแล้ว) ถ้ายังเป็น scanning แปลว่าผู้ใช้ยกเลิก
+                signal.addEventListener("abort", () => {
+                    if (state === "scanning") setState("idle", "ยกเลิกการสแกนแล้ว");
+                });
+            } catch (err) {
+                if (err.name === "NotAllowedError") {
+                    setState("error", "ไม่ได้รับอนุญาตให้ใช้ NFC หรือ NFC ปิดอยู่");
+                } else if (err.name === "NotSupportedError") {
+                    setState("error", "เครื่องนี้ไม่รองรับ NFC");
+                } else if (err.name !== "AbortError") {
+                    setState("error", "เริ่มสแกนไม่สำเร็จ: " + err.message);
+                }
+            }
+        }
+
+        scanBtn.addEventListener("click", scan);
+        $("clearBtn").addEventListener("click", () => { history = []; renderHistory(); });
+
+        // เช็คว่าเบราว์เซอร์รองรับ Web NFC หรือไม่ (Chrome บน Android + HTTPS เท่านั้น)
+        if (!("NDEFReader" in window)) {
+            scanBtn.disabled = true;
+            $("message").textContent = location.protocol === "https:" || location.hostname === "localhost"
+                ? "เบราว์เซอร์นี้ไม่รองรับ Web NFC ให้เปิดด้วย Chrome บน Android"
+                : "ต้องเปิดผ่าน HTTPS เท่านั้น";
+        }
+        renderHistory();
+    </script>
 </body>
+
 </html>
