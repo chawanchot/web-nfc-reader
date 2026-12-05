@@ -366,6 +366,12 @@
             const signal = controller.signal;
             setState("scanning", "แตะบัตรที่หลังโทรศัพท์...");
 
+            // ล้างค่า UID ล่าสุดที่แสดงอยู่ เพื่อไม่ให้สับสนกับค่าของรอบก่อน
+            // (ประวัติการสแกนด้านล่างยังอยู่ตามเดิม)
+            const uidEl = $("uid");
+            uidEl.textContent = "— — — —";
+            uidEl.classList.add("empty");
+
             try {
                 const reader = new NDEFReader();
                 // ต้องเรียกจากการกดปุ่มของผู้ใช้ และ Chrome จะถามขอสิทธิ์ NFC ในครั้งแรก
